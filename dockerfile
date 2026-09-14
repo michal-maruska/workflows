@@ -36,6 +36,7 @@ RUN apt-get update && apt-get dist-upgrade -y && \
       build-essential \
       devscripts \
       debhelper \
+      fakeroot \
       git-buildpackage python3-typing-extensions && \
       apt-get autoremove -y && \
       rm -rf /var/lib/apt/lists/*
