@@ -1,0 +1,51 @@
+
+name: Restore apt state
+description: Restore reprepro state from cache, falling back to the release tarball
+inputs:
+  bootstrap:
+    description: Start from an empty state
+    default: "false"
+  release-tag:
+    default: reprepro-state
+  repo:
+    required: true
+  token:
+    description: Token for gh release download
+    required: true
+outputs:
+  source:
+    description: cache, release, or empty
+    value: ${{ steps.fallback.outputs.source }}
+runs:
+  using: composite
+  steps:
+    - if: ${{ inputs.bootstrap != 'true' }}
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          apt-data/pool
+          apt-data/dists
+          apt-data/db
+        key: reprepro-${{ github.run_id }}
+        restore-keys: |
+          reprepro-
+
+    - id: fallback
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        if [ "${{ inputs.bootstrap }}" = true ]; then
+          echo "source=empty" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+        if [ -n "$(ls -A apt-data/db 2>/dev/null)" ]; then
+          echo "state present from cache, skipping release fallback"
+          echo "source=cache" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+        gh release download "${{ inputs.release-tag }}" \
+          --pattern reprepro-state.tar.gz --repo "${{ inputs.repo }}"
+        rm -rf apt-data
+        tar xzf reprepro-state.tar.gz
+        rm -f reprepro-state.tar.gz
+        echo "source=release" >> "$GITHUB_OUTPUT"
+

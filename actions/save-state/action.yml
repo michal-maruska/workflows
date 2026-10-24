@@ -1,0 +1,37 @@
+name: Save apt state
+description: Save reprepro state to the cache and the release tarball
+inputs:
+  repo:
+    required: true
+  token:
+    required: true
+  release-tag:
+    default: reprepro-state
+  release:
+    description: Also upload the tarball to the release
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/save@v5
+      with:
+        path: |
+          apt-data/pool
+          apt-data/dists
+          apt-data/db
+        key: reprepro-${{ github.run_id }}
+
+    - if: ${{ inputs.release == 'true' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        tar czf reprepro-state.tar.gz apt-data/pool apt-data/dists apt-data/db
+        gh release view "${{ inputs.release-tag }}" --repo "${{ inputs.repo }}" >/dev/null 2>&1 \
+          || gh release create "${{ inputs.release-tag }}" --repo "${{ inputs.repo }}" \
+               --title "reprepro state" --notes "apt repository state"
+        gh release upload "${{ inputs.release-tag }}" reprepro-state.tar.gz \
+          --clobber --repo "${{ inputs.repo }}"
+        gh release edit "${{ inputs.release-tag }}" --repo "${{ inputs.repo }}" \
+          --notes "Run ${{ github.run_id }}"
+        rm -f reprepro-state.tar.gz
