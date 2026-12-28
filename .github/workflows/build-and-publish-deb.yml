@@ -53,6 +53,10 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
 
+      - name: Expose debian/ at the root for gbp
+        if: inputs.source_dir != '.'
+        run: ln -s "${{ inputs.source_dir }}/debian" "$GITHUB_WORKSPACE/debian"
+
       - name: Update Changelog (dch)
         env:
           DEBEMAIL: "mmaruska+deb@gmail.com"
