@@ -67,7 +67,11 @@ jobs:
           # --auto: tries to guess the next version number based on tags
           # su builder -c "gbp --list-cmds"
           # su builder -c "which dch"
-          su builder -c "gbp dch --release --auto --ignore-branch --spawn-editor=never"
+          since=$(su builder -c "git log -1 --format=%H -- ${{ inputs.source_dir }}/debian/changelog")
+          su builder -c "gbp dch --since=$since --release --ignore-branch --spawn-editor=never"
+          # su builder -c "gbp dch --release --auto --ignore-branch --spawn-editor=never"
+
+          # this commits to Git ? and pushes? no!
 
       - name: Extract Version and Tag
         id: version
