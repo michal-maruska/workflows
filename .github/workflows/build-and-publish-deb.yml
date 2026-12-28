@@ -14,6 +14,10 @@ on:
         description: 'Architectures to build for'
         type: string
         default: 'amd64'  # or 'amd64,arm64'
+      source_dir:
+        description: 'Directory that contains debian/'
+        type: string
+        default: '.'
     secrets:
       PAT_TOKEN:
         required: true
@@ -30,6 +34,9 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag_name: ${{ steps.version.outputs.tag_name }}
       arch_all_only: ${{ steps.archcheck.outputs.arch_all_only }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.source_dir }}
     container:
       # this is what we build for: SID
       image:  ghcr.io/${{ github.repository_owner }}/debian-builder:main
@@ -87,6 +94,9 @@ jobs:
           fi
 
   build-amd64-and-indep:
+    defaults:
+      run:
+        working-directory: ${{ inputs.source_dir }}
     needs: update-changelog
     runs-on: ubuntu-latest
     container:
@@ -140,6 +150,10 @@ jobs:
           cp -a _upstream/. .
           rm -rf _upstream
 
+      - name: Pre-build hook
+        run: |
+          if [ -x debian/pre-build ]; then debian/pre-build; fi
+
       - name: Install dependencies
         run: |
           apt-get update
@@ -190,6 +204,9 @@ jobs:
     needs: update-changelog
     if: contains(fromJson(inputs.architectures), 'arm64')
     runs-on: [self-hosted, Linux, ARM64]
+    defaults:
+      run:
+        working-directory: ${{ inputs.source_dir }}
     steps:
       # we invoke directly dpkg-buildpackage, no gbp ...
       # dpkg-buildpackage -B  (arch-dependent only)
