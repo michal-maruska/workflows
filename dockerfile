@@ -37,6 +37,10 @@ RUN apt-get update && apt-get dist-upgrade -y && \
       devscripts \
       debhelper \
       fakeroot \
-      git-buildpackage python3-typing-extensions && \
+      git-buildpackage \
+      python3-typing-extensions pipx && \
       apt-get autoremove -y && \
       rm -rf /var/lib/apt/lists/*
+
+RUN PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin \
+    pipx install 'conan==2.32.0'
