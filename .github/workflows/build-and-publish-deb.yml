@@ -61,7 +61,7 @@ jobs:
           # mess with permissions/ownership: actions/checkout works outside the container
           # su builder -c "git config --global --add safe.directory ."
           # 2. Fix permissions (GitHub Actions mounts the repo as root)
-          chown -R builder:builder .
+          chown -R builder:builder "$GITHUB_WORKSPACE"
           # --snapshot: creates a temporary version (useful for CI)
           # --release: prepares it for a real release
           # --auto: tries to guess the next version number based on tags
