@@ -158,10 +158,6 @@ jobs:
           cp -a _upstream/. .
           rm -rf _upstream
 
-      - name: Pre-build hook
-        run: |
-          if [ -x debian/pre-build ]; then debian/pre-build; fi
-
       - name: Install dependencies
         run: |
           apt-get update
@@ -173,6 +169,10 @@ jobs:
       - name: fix permissions
         run: |
           chown --recursive builder:builder ../
+
+      - name: Pre-build hook
+        run: |
+          if [ -x debian/pre-build ]; then su builder -c debian/pre-build; fi
 
       - name: Build arch-independent
         run: |
