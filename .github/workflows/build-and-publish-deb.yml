@@ -53,10 +53,6 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
 
-      - name: Expose debian/ at the root for gbp
-        if: inputs.source_dir != '.'
-        run: ln -s "${{ inputs.source_dir }}/debian" "$GITHUB_WORKSPACE/debian"
-
       - name: Update Changelog (dch)
         env:
           DEBEMAIL: "mmaruska+deb@gmail.com"
@@ -71,9 +67,9 @@ jobs:
           # --auto: tries to guess the next version number based on tags
           # su builder -c "gbp --list-cmds"
           # su builder -c "which dch"
-          since=$(su builder -c "git log -1 --format=%H -- ${{ inputs.source_dir }}/debian/changelog")
-          su builder -c "gbp dch --since=$since --release --ignore-branch --spawn-editor=never"
-          # su builder -c "gbp dch --release --auto --ignore-branch --spawn-editor=never"
+          # since=$(su builder -c "git log -1 --format=%H -- ${{ inputs.source_dir }}/debian/changelog")
+          # su builder -c "gbp dch --since=$since --release --ignore-branch --spawn-editor=never"
+          su builder -c "gbp dch --release --auto --ignore-branch --spawn-editor=never"
 
           # this commits to Git ? and pushes? no!
 
