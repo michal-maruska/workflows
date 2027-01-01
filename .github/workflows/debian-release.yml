@@ -1,6 +1,8 @@
 name: Release from debian artifacts
 
-# out of all artifacts, we take the N groups with debian packages
+# artifacts should be prepared
+# we take the debs-{amd64/arm64/indep} groups with debian packages
+# put them into a directory, and call make-release out of it.
 
 on:
   workflow_call:
