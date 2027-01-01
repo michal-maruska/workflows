@@ -9,9 +9,9 @@ on:
     inputs:
 
       artifacts:
-        description: 'Architectures to build for'
-        type: string  # JSON with a list.
-        default: 'amd64' # or 'amd64,arm64'
+        description: 'JSON list of artifact names (debs-amd64, debs-arm64, debs-indep)'
+        type: string
+        default: '["debs-amd64", "debs-indep"]'
 
       release:
         description: 'version string'

@@ -34,6 +34,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag_name: ${{ steps.version.outputs.tag_name }}
       arch_all_only: ${{ steps.archcheck.outputs.arch_all_only }}
+      artifacts: ${{ steps.archcheck.outputs.artifacts }}
     defaults:
       run:
         working-directory: ${{ inputs.source_dir }}
@@ -91,11 +92,20 @@ jobs:
           archs=$(awk '/^Architecture:/{print $2}' debian/control | sort -u | tr '\n' ' ')
                   archs=$(echo "$archs" | sed 's/[[:space:]]*$//')
           echo "archs: $archs"
+          artifacts='["debs-indep"'
           if [ "$archs" = "all" ]; then
                echo "arch_all_only=true" >> "$GITHUB_OUTPUT"
           else
                echo "arch_all_only=false" >> "$GITHUB_OUTPUT"
+               case '${{ inputs.architectures }}' in
+                 *amd64*) artifacts="$artifacts, \"debs-amd64\"" ;;
+               esac
+               case '${{ inputs.architectures }}' in
+                 *arm64*) artifacts="$artifacts, \"debs-arm64\"" ;;
+               esac
           fi
+          artifacts="$artifacts]"
+          echo "artifacts=$artifacts" >> "$GITHUB_OUTPUT"
 
   build-amd64-and-indep:
     defaults:
@@ -280,48 +290,13 @@ jobs:
       always()
       && (needs.build-arm64.result == 'success' || needs.build-arm64.result == 'skipped')
       && !cancelled()
-
-    runs-on: ubuntu-latest
-    # create GitHub release with all debs
-    steps:
-      - name: Download amd64 artifacts
-        if: contains(fromJson(inputs.architectures), 'amd64') && needs.update-changelog.outputs.arch_all_only != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: debs-amd64
-          path: /tmp/debs/
-        continue-on-error: true
-
-      - name: Download arm64 artifacts
-        if: contains(fromJson(inputs.architectures), 'arm64') && needs.update-changelog.outputs.arch_all_only != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: debs-arm64
-          path: /tmp/debs/
-        continue-on-error: true
+    uses: ./.github/workflows/debian-release.yml
+    with:
+      artifacts: ${{ needs.update-changelog.outputs.artifacts }}
+      release: ${{ needs.update-changelog.outputs.tag_name }}
 
 
-      - name: Download arch-indep artifacts
-        uses: actions/download-artifact@v7
-        with:
-          name: debs-indep
-          path: /tmp/debs/
-        continue-on-error: true
 
-      - name: List downloaded files
-        run: |
-            echo "Files in /tmp/debs/:"
-              ls -la /tmp/debs/
-            echo "---"
-            find /tmp/debs/ -type f | sort
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ needs.update-changelog.outputs.tag_name }}
-          files: /tmp/debs/*
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   notify-apt-repo:
     runs-on: ubuntu-latest
